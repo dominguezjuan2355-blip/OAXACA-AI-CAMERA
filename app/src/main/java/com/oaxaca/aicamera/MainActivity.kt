@@ -17,6 +17,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,7 +65,7 @@ fun CameraHome() {
         ActivityResultContracts.RequestPermission()
     ) { hasPermission = it }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
+    LaunchedEffect(Unit) { if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA) }\n\n    var captureSignal by remember { mutableIntStateOf(0) }\n\n    Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(
                 Brush.radialGradient(listOf(Color(0xFF343943), Ink), radius = 950f)
@@ -88,7 +90,7 @@ fun CameraHome() {
                     contentAlignment = Alignment.Center
                 ) {
                     if (hasPermission) {
-                        CameraPreview(Modifier.fillMaxSize())
+                        CameraPreview(Modifier.fillMaxSize(), captureSignal)
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.PhotoCamera, null, tint = Color(0xFFBFC5D0), modifier = Modifier.size(48.dp))
@@ -96,7 +98,7 @@ fun CameraHome() {
                             Text("PERMISO DE CÁMARA", color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text("Actívalo para iniciar la cámara", color = Color.LightGray, fontSize = 12.sp)
                             Spacer(Modifier.height(14.dp))
-                            GlassPill("TOCA CAPTURAR PARA PERMITIR")
+                            GlassPill("SOLICITANDO PERMISO")
                         }
                     }
                     Row(Modifier.align(Alignment.TopCenter).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -127,13 +129,13 @@ fun CameraHome() {
 }
 
 @Composable
-private fun CameraPreview(modifier: Modifier = Modifier) {
+private fun CameraPreview(modifier: Modifier = Modifier, captureSignal: Int) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember { PreviewView(context) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
-    DisposableEffect(lifecycleOwner) {
+    LaunchedEffect(captureSignal, imageCapture) {\n        val capture = imageCapture\n        if (captureSignal > 0 && capture != null) {\n            val values = ContentValues().apply {\n                put(MediaStore.MediaColumns.DISPLAY_NAME, "OAXACA_\u0024{System.currentTimeMillis()}.jpg")\n                put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")\n            }\n            val output = ImageCapture.OutputFileOptions.Builder(\n                context.contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values\n            ).build()\n            capture.takePicture(output, ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {\n                override fun onImageSaved(result: ImageCapture.OutputFileResults) { }\n                override fun onError(exception: ImageCaptureException) { }\n            })\n        }\n    }\n\n    DisposableEffect(lifecycleOwner) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val listener = Runnable {
             val cameraProvider = cameraProviderFuture.get()
