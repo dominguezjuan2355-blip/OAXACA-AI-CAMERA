@@ -4,11 +4,15 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -35,6 +39,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -87,6 +92,35 @@ fun CameraHome() {
     var recordingToggleSignal by remember { mutableIntStateOf(0) }
     var isRecording by remember { mutableStateOf(false) }
     var selectedMode by remember { mutableStateOf("FOTO") }
+    var aiStatus by remember { mutableStateOf("Elige una foto para analizarla con IA.") }
+    var aiBusy by remember { mutableStateOf(false) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            aiBusy = true
+            aiStatus = "Analizando imagen…"
+            val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrNull()
+            if (image == null) {
+                aiBusy = false
+                aiStatus = "No se pudo abrir esa imagen."
+            } else {
+                val labeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+                labeler.process(image)
+                    .addOnSuccessListener { labels ->
+                        aiStatus = if (labels.isEmpty()) "No se detectaron elementos con suficiente confianza." else
+                            labels.sortedByDescending { it.confidence }.take(5).joinToString(" · ") {
+                                "${it.text} (${(it.confidence * 100).toInt()}%)"
+                            }
+                        aiBusy = false
+                        labeler.close()
+                    }
+                    .addOnFailureListener {
+                        aiStatus = "La IA no pudo analizar la foto. Intenta otra vez."
+                        aiBusy = false
+                        labeler.close()
+                    }
+            }
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Column(
@@ -181,6 +215,11 @@ fun CameraHome() {
                 },
                 color = Color(0xFF9298A4), fontSize = 12.sp
             )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { imagePicker.launch("image/*") }, enabled = !aiBusy) {
+                Text(if (aiBusy) "ANALIZANDO…" else "ANALIZAR FOTO CON IA")
+            }
+            Text(aiStatus, color = Color(0xFFB8BEC8), fontSize = 11.sp)
         }
     }
 }
