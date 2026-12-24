@@ -2,15 +2,20 @@
 
 Aplicación Android nativa de cámara y edición con IA.
 
-## Objetivos
-- Cámara y video con CameraX.
-- Interfaz Liquid Glass adaptada a Android.
-- Live Photos exportables para Apple Fotos (foto + video emparejados con metadatos compatibles).
-- Herramientas de mejora con IA local y en la nube.
-- Optimización de memoria y rendimiento para dispositivos de gama de entrada como Samsung Galaxy A07.
+## Funciones implementadas
+- Cámara y video HD con CameraX.
+- Interfaz Liquid Glass monocromática.
+- Análisis de imágenes en el dispositivo con Google ML Kit Image Labeling: identifica objetos y conceptos visibles y muestra las etiquetas con mayor confianza.
 
-## Estado
-Inicio del proyecto. La primera compilación crea una APK Android de depuración; las funciones de cámara, edición IA y exportación Apple Live Photo se incorporarán por etapas y se validarán antes de considerarlas listas.
+## En desarrollo
+- Editor de fotografías con herramientas de IA.
+- Eliminación de objetos y fondos.
+- Exportación de Apple Live Photos compatibles con iPhone.
+- Funciones avanzadas de IA en la nube, mediante un backend seguro.
+
+## Compatibilidad
+- Android 8.0 o superior (minSdk 26).
+- Diseñada teniendo en cuenta dispositivos de entrada como Samsung Galaxy A07.
 
 ## Compilar
 GitHub Actions ejecuta `gradle assembleDebug` y publica la APK de depuración como artefacto.
